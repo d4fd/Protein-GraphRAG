@@ -1,0 +1,32 @@
+Protein GraphRAG Citation License, version 1.0
+
+Copyright (c) 2026 Protein GraphRAG contributors
+
+This license covers the project's original software, documentation,
+configuration, and contributions to the bundled examples and preview.
+
+The copyright holders grant you a worldwide, nonexclusive, royalty-free
+license to use, copy, modify, publish, distribute, sublicense, and sell the
+covered materials and adaptations of them, subject to the following terms.
+
+1. When you share copies or adaptations, keep this license and the copyright
+   notice. Credit Protein GraphRAG in the accompanying documentation or
+   attribution notices and include https://github.com/d4fd/Protein-GraphRAG.
+   Apply these same attribution and citation requirements to any sublicense
+   of the covered materials.
+
+2. By exercising the permissions in this license, you agree to cite Protein
+   GraphRAG in any paper or public report whose work materially relies on the
+   covered materials or an adaptation. Cite the project by name and give the
+   repository URL above in the references, methods, acknowledgments, or an
+   equivalent visible location. Include the release or commit used if known.
+   Use of the tool does not give the project authors ownership of your results.
+
+Third-party materials remain subject to their own terms. This license does
+not grant rights in cited publications, third-party software, or external
+data. It does not limit rights available independently of this license.
+
+THE COVERED MATERIALS ARE PROVIDED AS IS, WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED. TO THE EXTENT PERMITTED BY LAW, THE COPYRIGHT HOLDERS
+AND CONTRIBUTORS ARE NOT LIABLE FOR CLAIMS, DAMAGES, OR OTHER LIABILITY
+ARISING FROM THE MATERIALS OR THEIR USE.

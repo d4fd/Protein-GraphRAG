@@ -1,0 +1,13 @@
+{
+  "task": "",
+  "target": {
+    "label": "",
+    "organism": "",
+    "uniprot_accession": "",
+    "synonyms": []
+  },
+  "research_questions": [],
+  "pmcids": [],
+  "allow_external_public_text": false,
+  "allow_external_supplied_text": false
+}

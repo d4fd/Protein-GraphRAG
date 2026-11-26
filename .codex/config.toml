@@ -1,0 +1,3 @@
+[mcp_servers.openalex]
+url = "https://mcp.openalex.org/mcp"
+required = false

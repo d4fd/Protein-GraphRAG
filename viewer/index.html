@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Protein GraphRAG</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="vendor/cytoscape.min.js"></script>
+  <script defer src="viewer.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">Protein GraphRAG</a>
+    <div class="actions">
+      <button type="button" id="reload">Reload graph</button>
+      <label class="button primary" for="file">Open graph JSON<input id="file" type="file" accept="application/json,.json"></label>
+    </div>
+  </header>
+  <main>
+    <section class="intro" aria-labelledby="title">
+      <div><p id="scope"></p><h1 id="title">Evidence graph</h1><p id="organism"></p></div>
+      <dl class="stats">
+        <div><dt>Proteins</dt><dd id="proteins">—</dd></div>
+        <div><dt>Sources</dt><dd id="sources">—</dd></div>
+        <div><dt>Claims</dt><dd id="claims">—</dd></div>
+      </dl>
+    </section>
+    <p id="status" role="status" aria-live="polite"></p>
+    <div class="workspace">
+      <section class="panel map" aria-labelledby="map-title">
+        <header class="panel-header"><h2 id="map-title">Evidence map</h2><button type="button" id="fit">Fit graph</button></header>
+        <div class="filters">
+          <input id="query" type="search" placeholder="Search proteins, claims or sources" aria-label="Search graph">
+          <label><input type="checkbox" name="kind" value="Protein" checked><span class="dot protein"></span>Proteins</label>
+          <label><input type="checkbox" name="kind" value="Source" checked><span class="dot source"></span>Sources</label>
+          <label><input type="checkbox" name="kind" value="Idea" checked><span class="dot idea"></span>Claims</label>
+        </div>
+        <div id="graph" aria-label="Interactive network. Use the records list for keyboard navigation."></div>
+        <footer id="visible"></footer>
+      </section>
+      <aside class="panel inspector" aria-labelledby="records-title">
+        <header class="panel-header"><h2 id="records-title">Records</h2></header>
+        <div id="detail" aria-live="polite"><p>Select a record to inspect its evidence.</p></div>
+        <div id="records" aria-label="Visible records"></div>
+      </aside>
+    </div>
+  </main>
+</body>
+</html>

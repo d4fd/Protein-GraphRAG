@@ -1,0 +1,7 @@
+cff-version: 1.2.0
+message: "Cite this repository in papers and public reports that materially rely on the project or an adaptation. Include the release or commit used if known."
+title: "Protein GraphRAG"
+type: software
+authors:
+  - name: "Protein GraphRAG contributors"
+url: "https://github.com/d4fd/Protein-GraphRAG"

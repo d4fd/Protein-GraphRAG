@@ -1,0 +1,3 @@
+* text=auto eol=lf
+viewer/vendor/* -text -diff
+*.png binary

@@ -1,0 +1,13 @@
+{
+  "task": "Summarize evidence about the role of Hsp42 in handling misfolded proteins during heat stress in budding yeast.",
+  "target": {
+    "label": "Hsp42",
+    "organism": "Saccharomyces cerevisiae",
+    "uniprot_accession": "Q12329",
+    "synonyms": ["HSP42", "YDR171W"]
+  },
+  "pmcids": ["PMC3257523"],
+  "research_questions": [],
+  "allow_external_public_text": false,
+  "allow_external_supplied_text": false
+}

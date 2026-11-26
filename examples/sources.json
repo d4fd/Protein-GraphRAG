@@ -1,0 +1,47 @@
+{
+  "state": "example",
+  "sources": {
+    "PMC1271810": {
+      "short_label": "Haslbeck et al. · 2004",
+      "title": "Hsp42 is the general small heat shock protein in the cytosol of Saccharomyces cerevisiae",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/14749732/",
+      "pmid": "14749732",
+      "pmcid": "PMC1271810",
+      "origins": [
+        {
+          "kind": "example"
+        }
+      ],
+      "abstract": null,
+      "access": "example"
+    },
+    "PMC3257523": {
+      "short_label": "Specht et al. · 2011",
+      "title": "Hsp42 is required for sequestration of protein aggregates into deposition sites in Saccharomyces cerevisiae",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/22065637/",
+      "pmid": "22065637",
+      "pmcid": "PMC3257523",
+      "origins": [
+        {
+          "kind": "example"
+        }
+      ],
+      "abstract": null,
+      "access": "example"
+    },
+    "PMC5141385": {
+      "short_label": "Ungelenk et al. · 2016",
+      "title": "Small heat shock proteins sequester misfolding proteins in near-native conformation for cellular protection and efficient refolding",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/27901028/",
+      "pmid": "27901028",
+      "pmcid": "PMC5141385",
+      "origins": [
+        {
+          "kind": "example"
+        }
+      ],
+      "abstract": null,
+      "access": "example"
+    }
+  }
+}

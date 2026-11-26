@@ -1,0 +1,313 @@
+{
+  "schema_version": "0",
+  "nodes": [
+    {
+      "id": "uniprot:Q12329",
+      "type": "Protein",
+      "label": "Hsp42",
+      "properties": {
+        "organism": "Saccharomyces cerevisiae",
+        "uniprot_accession": "Q12329",
+        "url": "https://www.uniprot.org/uniprotkb/Q12329"
+      },
+      "review_status": "bibliographic example"
+    },
+    {
+      "id": "uniprot:P15992",
+      "type": "Protein",
+      "label": "Hsp26",
+      "properties": {
+        "organism": "Saccharomyces cerevisiae",
+        "uniprot_accession": "P15992",
+        "url": "https://www.uniprot.org/uniprotkb/P15992"
+      },
+      "review_status": "bibliographic example"
+    },
+    {
+      "id": "pubmed:14749732",
+      "type": "Source",
+      "label": "Hsp42 is the general small heat shock protein in the cytosol of Saccharomyces cerevisiae",
+      "properties": {
+        "short_label": "Haslbeck et al. · 2004",
+        "title": "Hsp42 is the general small heat shock protein in the cytosol of Saccharomyces cerevisiae",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/14749732/",
+        "pmid": "14749732",
+        "pmcid": "PMC1271810"
+      },
+      "review_status": "bibliographic example"
+    },
+    {
+      "id": "pubmed:22065637",
+      "type": "Source",
+      "label": "Hsp42 is required for sequestration of protein aggregates into deposition sites in Saccharomyces cerevisiae",
+      "properties": {
+        "short_label": "Specht et al. · 2011",
+        "title": "Hsp42 is required for sequestration of protein aggregates into deposition sites in Saccharomyces cerevisiae",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/22065637/",
+        "pmid": "22065637",
+        "pmcid": "PMC3257523"
+      },
+      "review_status": "bibliographic example"
+    },
+    {
+      "id": "pubmed:27901028",
+      "type": "Source",
+      "label": "Small heat shock proteins sequester misfolding proteins in near-native conformation for cellular protection and efficient refolding",
+      "properties": {
+        "short_label": "Ungelenk et al. · 2016",
+        "title": "Small heat shock proteins sequester misfolding proteins in near-native conformation for cellular protection and efficient refolding",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/27901028/",
+        "pmid": "27901028",
+        "pmcid": "PMC5141385"
+      },
+      "review_status": "bibliographic example"
+    },
+    {
+      "id": "idea:example:1",
+      "type": "Idea",
+      "label": "Hsp42 showed chaperone activity under multiple tested conditions.",
+      "properties": {
+        "kind": "result",
+        "attribution": "own",
+        "organism": "Saccharomyces cerevisiae",
+        "condition": "Growth and heat-stress comparisons",
+        "source_id": "pubmed:14749732",
+        "map_label": "Chaperone activity"
+      },
+      "review_status": "illustrative paraphrase"
+    },
+    {
+      "id": "idea:example:2",
+      "type": "Idea",
+      "label": "Loss of either small heat shock protein increased aggregation.",
+      "properties": {
+        "kind": "result",
+        "attribution": "own",
+        "organism": "Saccharomyces cerevisiae",
+        "condition": "Yeast deletion comparison",
+        "source_id": "pubmed:14749732",
+        "map_label": "Deletion comparison"
+      },
+      "review_status": "illustrative paraphrase"
+    },
+    {
+      "id": "idea:example:3",
+      "type": "Idea",
+      "label": "Hsp42 contributed to the formation of peripheral aggregates.",
+      "properties": {
+        "kind": "result",
+        "attribution": "own",
+        "organism": "Saccharomyces cerevisiae",
+        "condition": "Heat stress in budding yeast",
+        "source_id": "pubmed:22065637",
+        "map_label": "Peripheral aggregates"
+      },
+      "review_status": "illustrative paraphrase"
+    },
+    {
+      "id": "idea:example:4",
+      "type": "Idea",
+      "label": "Both chaperones preserved near-native substrate states.",
+      "properties": {
+        "kind": "result",
+        "attribution": "own",
+        "organism": "Saccharomyces cerevisiae",
+        "condition": "In vitro model substrates",
+        "source_id": "pubmed:27901028",
+        "map_label": "Substrate state"
+      },
+      "review_status": "illustrative paraphrase"
+    },
+    {
+      "id": "idea:example:5",
+      "type": "Idea",
+      "label": "Hsp42 promoted aggregation in the study's assays.",
+      "properties": {
+        "kind": "result",
+        "attribution": "own",
+        "organism": "Saccharomyces cerevisiae",
+        "condition": "Heat-stress experiments",
+        "source_id": "pubmed:27901028",
+        "map_label": "Aggregation role"
+      },
+      "review_status": "illustrative paraphrase"
+    }
+  ],
+  "edges": [
+    {
+      "id": "example:source:1",
+      "type": "source_proposes",
+      "source": "pubmed:14749732",
+      "target": "idea:example:1",
+      "properties": {
+        "evidence_ids": [
+          "evidence:example:1"
+        ]
+      }
+    },
+    {
+      "id": "example:protein:1:0",
+      "type": "idea_about",
+      "source": "idea:example:1",
+      "target": "uniprot:Q12329",
+      "properties": {}
+    },
+    {
+      "id": "example:source:2",
+      "type": "source_proposes",
+      "source": "pubmed:14749732",
+      "target": "idea:example:2",
+      "properties": {
+        "evidence_ids": [
+          "evidence:example:2"
+        ]
+      }
+    },
+    {
+      "id": "example:protein:2:0",
+      "type": "idea_about",
+      "source": "idea:example:2",
+      "target": "uniprot:Q12329",
+      "properties": {}
+    },
+    {
+      "id": "example:protein:2:1",
+      "type": "idea_about",
+      "source": "idea:example:2",
+      "target": "uniprot:P15992",
+      "properties": {}
+    },
+    {
+      "id": "example:source:3",
+      "type": "source_proposes",
+      "source": "pubmed:22065637",
+      "target": "idea:example:3",
+      "properties": {
+        "evidence_ids": [
+          "evidence:example:3"
+        ]
+      }
+    },
+    {
+      "id": "example:protein:3:0",
+      "type": "idea_about",
+      "source": "idea:example:3",
+      "target": "uniprot:Q12329",
+      "properties": {}
+    },
+    {
+      "id": "example:source:4",
+      "type": "source_proposes",
+      "source": "pubmed:27901028",
+      "target": "idea:example:4",
+      "properties": {
+        "evidence_ids": [
+          "evidence:example:4"
+        ]
+      }
+    },
+    {
+      "id": "example:protein:4:0",
+      "type": "idea_about",
+      "source": "idea:example:4",
+      "target": "uniprot:Q12329",
+      "properties": {}
+    },
+    {
+      "id": "example:protein:4:1",
+      "type": "idea_about",
+      "source": "idea:example:4",
+      "target": "uniprot:P15992",
+      "properties": {}
+    },
+    {
+      "id": "example:source:5",
+      "type": "source_proposes",
+      "source": "pubmed:27901028",
+      "target": "idea:example:5",
+      "properties": {
+        "evidence_ids": [
+          "evidence:example:5"
+        ]
+      }
+    },
+    {
+      "id": "example:protein:5:0",
+      "type": "idea_about",
+      "source": "idea:example:5",
+      "target": "uniprot:Q12329",
+      "properties": {}
+    }
+  ],
+  "evidence": [
+    {
+      "id": "evidence:example:1",
+      "type": "Evidence",
+      "label": "Hsp42 and Hsp26 displayed different activity profiles in the conditions compared by the authors.",
+      "properties": {
+        "source_id": "pubmed:14749732",
+        "summary": "Hsp42 and Hsp26 displayed different activity profiles in the conditions compared by the authors.",
+        "location": "Article abstract",
+        "verbatim_match": false
+      },
+      "review_status": "illustrative paraphrase"
+    },
+    {
+      "id": "evidence:example:2",
+      "type": "Evidence",
+      "label": "The study compared cytosolic aggregation in strains lacking either Hsp42 or Hsp26.",
+      "properties": {
+        "source_id": "pubmed:14749732",
+        "summary": "The study compared cytosolic aggregation in strains lacking either Hsp42 or Hsp26.",
+        "location": "Article abstract",
+        "verbatim_match": false
+      },
+      "review_status": "illustrative paraphrase"
+    },
+    {
+      "id": "evidence:example:3",
+      "type": "Evidence",
+      "label": "Peripheral foci were reduced when the authors examined cells lacking Hsp42.",
+      "properties": {
+        "source_id": "pubmed:22065637",
+        "summary": "Peripheral foci were reduced when the authors examined cells lacking Hsp42.",
+        "location": "Article abstract",
+        "verbatim_match": false
+      },
+      "review_status": "illustrative paraphrase"
+    },
+    {
+      "id": "evidence:example:4",
+      "type": "Evidence",
+      "label": "In a comparative analysis the authors observed model substrates in near-native states when sequestered by either chaperone.",
+      "properties": {
+        "source_id": "pubmed:27901028",
+        "summary": "In a comparative analysis the authors observed model substrates in near-native states when sequestered by either chaperone.",
+        "location": "Article abstract",
+        "verbatim_match": false
+      },
+      "review_status": "illustrative paraphrase"
+    },
+    {
+      "id": "evidence:example:5",
+      "type": "Evidence",
+      "label": "The authors reported a distinct aggregation-promoting role for Hsp42 in their system.",
+      "properties": {
+        "source_id": "pubmed:27901028",
+        "summary": "The authors reported a distinct aggregation-promoting role for Hsp42 in their system.",
+        "location": "Article abstract",
+        "verbatim_match": false
+      },
+      "review_status": "illustrative paraphrase"
+    }
+  ],
+  "manifest": {
+    "target": {
+      "label": "Hsp42",
+      "organism": "Saccharomyces cerevisiae"
+    },
+    "seed": "uniprot:Q12329",
+    "scope": "Curated example · article paraphrases",
+    "paper_count": 3
+  }
+}
