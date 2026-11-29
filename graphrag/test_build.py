@@ -14,6 +14,7 @@ from unittest.mock import patch
 
 from graphrag import build as runner
 from graphrag import paper_inbox
+from graphrag.checkpoint import digest
 from graphrag.recovery import ProviderPaused, ProviderRecovery
 from graphrag.graph import source_catalogue
 
@@ -136,16 +137,73 @@ class GraphRunTests(unittest.TestCase):
         start.assert_not_called()
         self.assertFalse(output.exists())
 
+    def test_invalid_brief_leaves_no_directory_and_same_command_can_be_retried(self):
+        output = self.directory / 'preflight-retry'
+        good = runner.load(self.brief)
+        args = ['build', '--input', str(self.brief), '--output', str(output), '--discover-only']
+        for text, expected in (
+            ('{', 'Brief JSON is invalid at line'),
+            (runner.json.dumps(good | {'target': {'label': ''}}), 'Provide target.label, target.organism'),
+            (runner.json.dumps(good | {'allow_external_public_text': False}), 'must explicitly allow'),
+            (runner.json.dumps(good | {'research_questions': ['invalid']}), 'needs question and query text'),
+        ):
+            with self.subTest(expected=expected):
+                self.brief.write_text(text, encoding='utf-8')
+                stderr = StringIO()
+                with patch.object(sys, 'argv', args), redirect_stderr(stderr):
+                    self.assertEqual(runner.main(), 2)
+                self.assertIn(expected, stderr.getvalue())
+                self.assertFalse(output.exists())
+        runner.dump(self.brief, good)
+        with patch.object(sys, 'argv', args), redirect_stdout(StringIO()), redirect_stderr(StringIO()):
+            self.assertEqual(runner.main(), 0)
+        self.assertTrue((output / 'sources.json').is_file())
+
     def test_local_xml_requires_external_supplied_text_permission_on_live_and_resume(self):
         brief = runner.load(self.brief)
         brief['allow_external_supplied_text'] = False
         runner.dump(self.brief, brief)
         output = self.directory / 'xml-discovery'
         unexpected = lambda *args, **kwargs: self.fail('Model called without permission to send local XML')
-        self.assertEqual(self.invoke(self.directory / 'xml-live', unexpected, decision=unexpected), 2)
+        live = self.directory / 'xml-live'
+        self.assertEqual(self.invoke(live, unexpected, decision=unexpected), 2)
+        self.assertFalse(live.exists())
         self.assertEqual(self.invoke(output, unexpected, decision=unexpected, discover_only=True), 0)
         self.assertEqual(self.invoke(output, unexpected, decision=unexpected, resume=True), 2)
         self.assertFalse((output / 'graph.json').exists())
+
+    def test_resume_discovery_reuses_sources_after_local_edits(self):
+        original = runner.load(self.brief) | {'task': 'Original', 'allow_external_supplied_text': False}
+        for legacy in (False, True):
+            with self.subTest(legacy_checkpoint=legacy):
+                runner.dump(self.brief, original)
+                output = self.directory / f'discovery-edits-{legacy}'
+                self.assertEqual(self.invoke(output, passage_reply, discover_only=True), 0)
+                checkpoint = output / 'checkpoint' / 'run.json'
+                if legacy:
+                    state = runner.load(checkpoint)
+                    state['signature'].update(version=1, brief=digest(original))
+                    runner.dump(checkpoint, state)
+                amended = original | {'task': 'Revised local task', 'allow_external_supplied_text': True}
+                runner.dump(self.brief, amended)
+                with patch.object(runner, 'discover', side_effect=AssertionError('Discovery repeated')) as discover:
+                    self.assertEqual(self.invoke(output, passage_reply, resume=True), 0)
+                    discover.assert_not_called()
+                self.assertTrue((output / 'graph.json').is_file())
+                self.assertEqual(runner.load(output / 'brief.json')['task'], 'Revised local task')
+                self.assertTrue(runner.load(checkpoint)['allow_external_supplied_text'])
+
+    def test_resume_accepts_task_edits_but_rejects_retrieval_or_live_permission_changes(self):
+        output = self.directory / 'finished'
+        self.assertEqual(self.invoke(output, passage_reply), 0)
+        brief = runner.load(self.brief) | {'task': 'Updated research notes'}
+        runner.dump(self.brief, brief)
+        unexpected = lambda *args, **kwargs: self.fail('Model called while checking the checkpoint')
+        self.assertEqual(self.invoke(output, unexpected, decision=unexpected, resume=True), 0)
+        for change in ({'pmcids': self.ids[:1]}, {'allow_external_supplied_text': False}):
+            with self.subTest(change=change):
+                runner.dump(self.brief, brief | change)
+                self.assertEqual(self.invoke(output, unexpected, decision=unexpected, resume=True), 1)
 
     def test_pause_and_resume_keeps_finished_chunks(self):
         output = self.directory / 'pausable'
@@ -420,6 +478,41 @@ class GraphRunTests(unittest.TestCase):
             self.assertEqual(self.invoke(output, passage_reply, watch=True), 0)
         self.assertEqual(wait.call_count, 2)
         item, = source_catalogue(output / 'graph.json', identity='10.0001/watched-paper')['items']
+        self.assertEqual(item['status'], 'extracted')
+
+    def test_watch_accepts_a_requested_pdf_when_no_graph_has_been_published(self):
+        output = self.directory / 'watch-empty'
+        brief = runner.load(self.brief) | {'pmcids': self.ids[:1]}
+        runner.dump(self.brief, brief)
+        pmcid = self.ids[0]
+        paper = {'source': 'MED', 'pmcid': pmcid, 'pmid': '10111',
+                 'title': 'Fluorescence methods article', 'isOpenAccess': 'N'}
+        pdf = output / 'paper-inbox' / 'Available article.pdf'
+
+        def fetch(_fetcher, name, url):
+            if name == 'search_0':
+                return {'status': 200, 'url': url, 'response': runner.json.dumps({
+                    'resultList': {'result': [paper]},
+                })}
+            self.assertEqual(name, pmcid)
+            return {'status': 404, 'url': url}
+
+        def wait_for_pdf(_seconds):
+            if pdf.exists():
+                raise KeyboardInterrupt
+            self.assertFalse((output / 'graph.json').exists())
+            self.assertEqual(runner.load(output / 'coverage.json')['state'], 'incomplete')
+            request, = runner.load(output / 'paper-requests.json')['papers']
+            self.assertEqual(request['status'], 'requested')
+            pdf.write_bytes(b'fixture PDF')
+
+        with (patch.object(runner.Fetcher, 'get', fetch), patch.object(runner, 'sleep', side_effect=wait_for_pdf) as wait,
+              patch.object(paper_inbox, 'pdf_pages', return_value=[
+                  paper['title'] + '\n\nFixture new PDF mentions Hsp42.',
+              ])):
+            self.assertEqual(self.invoke(output, passage_reply, watch=True, discover=True), 0)
+        self.assertEqual(wait.call_count, 2)
+        item, = source_catalogue(output / 'graph.json', identity='10111')['items']
         self.assertEqual(item['status'], 'extracted')
 
     def test_screening_continues_while_extraction_waits(self):

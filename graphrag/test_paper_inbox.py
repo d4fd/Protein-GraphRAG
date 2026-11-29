@@ -90,5 +90,5 @@ class PaperInboxTest(unittest.TestCase):
         inbox.refresh(self.records)
         (inbox.folder / 'Unprocessed.pdf').write_bytes(b'fixture')
         with patch.object(runner, 'run_selected', side_effect=[1, AssertionError('Repeated failed pass')]) as run:
-            self.assertEqual(runner.watch_inbox(SimpleNamespace(output=self.output)), 1)
+            self.assertEqual(runner.watch_inbox(SimpleNamespace(output=self.output), {}, {}), 1)
         run.assert_called_once()

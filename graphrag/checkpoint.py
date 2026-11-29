@@ -12,6 +12,11 @@ def digest(value):
     return sha256(json.dumps(value, sort_keys=True, ensure_ascii=False).encode('utf-8')).hexdigest()
 
 
+def brief_digest(brief):
+    return digest({key: value for key, value in brief.items()
+                   if key not in ('task', 'allow_external_supplied_text')})
+
+
 @contextmanager
 def run_lock(output):
     with (output / '.run.lock').open('a+b') as stream:
@@ -36,13 +41,25 @@ class CheckpointMismatch(ValueError):
 
 
 class Checkpoint:
-    def __init__(self, output, signature):
+    def __init__(self, output, signature, brief):
         self.directory = output / 'checkpoint'
         self.state_path = self.directory / 'run.json'
         if self.state_path.exists():
             self.state = load(self.state_path)
-            if self.state['signature'] != signature:
+            saved = self.state['signature']
+            if saved == signature:
+                return
+            if saved.get('version') != 1:
                 raise CheckpointMismatch('The brief, extraction prompt or source selection flags changed since checkpointing.')
+            brief_path = output / 'brief.json'
+            previous_brief = load(brief_path) if brief_path.is_file() else brief
+            legacy = signature | {'version': 1, 'brief': digest(previous_brief)}
+            if saved != legacy or brief_digest(previous_brief) != signature['brief']:
+                raise CheckpointMismatch('The brief, extraction prompt or source selection flags changed since checkpointing.')
+            self.state['signature'] = signature
+            if 'generation' in self.state:
+                self.state['allow_external_supplied_text'] = previous_brief.get('allow_external_supplied_text') is True
+            dump(self.state_path, self.state)
         else:
             self.state = {'signature': signature}
             dump(self.state_path, self.state)

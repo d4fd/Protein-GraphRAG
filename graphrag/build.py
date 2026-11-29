@@ -18,7 +18,7 @@ from time import monotonic, sleep
 import xml.etree.ElementTree as ET
 
 from . import assemble as builder, extract as extraction, grouping, scoring
-from .checkpoint import Checkpoint, CheckpointMismatch, digest as checkpoint_digest, run_lock
+from .checkpoint import Checkpoint, CheckpointMismatch, brief_digest, digest as checkpoint_digest, run_lock
 from .discovery import discover, research_questions
 from .events import RunEvents
 from .graph import Graph
@@ -41,6 +41,7 @@ RECOVERABLE = (RuntimeError, ValueError, TypeError, KeyError, AssertionError, OS
 SNAPSHOT_INTERVAL = 60
 SNAPSHOT_PAPERS = 10
 PROGRESS_INTERVAL = 15
+AWAITING_PAPERS = 3
 
 
 def decide(name, state, instructions, criteria, *, route='free'):
@@ -127,6 +128,47 @@ def brief_measurements(brief):
     ):
         raise ValueError('Experimental measurements require label, construct, assay, result and HTTPS source')
     return [{key: row[key] for key in fields} for row in measurements]
+
+
+def load_inputs(args):
+    try:
+        brief = json.loads(args.input.read_text(encoding='utf-8-sig'))
+    except json.JSONDecodeError as error:
+        raise ValueError(f'Brief JSON is invalid at line {error.lineno}, column {error.colno}.') from None
+    except (OSError, UnicodeError):
+        raise ValueError('The brief must be a readable UTF-8 JSON file.') from None
+    if not isinstance(brief, dict):
+        raise ValueError('The brief must be a JSON object.')
+    brief_target(brief)
+    brief_measurements(brief)
+    research_questions(brief)
+    pmcids = brief.get('pmcids', [])
+    if not isinstance(pmcids, list) or any(not isinstance(key, str) or not re.fullmatch(r'PMC\d+', key)
+                                            for key in pmcids):
+        raise ValueError('pmcids must be a list of PubMed Central IDs such as PMC1234567.')
+    inventory = brief.get('homologue_inventory', {'entries': [], 'sources': []})
+    if not isinstance(inventory, dict) or any(not isinstance(inventory.get(field), list)
+                                              or any(not isinstance(item, dict) for item in inventory[field])
+                                              for field in ('entries', 'sources')):
+        raise ValueError('homologue_inventory requires entries and sources lists of objects.')
+    if brief.get('allow_external_public_text') is not True:
+        raise ValueError('The brief must explicitly allow external processing of public evidence.')
+    if args.cached_xml and not args.discover_only and brief.get('allow_external_supplied_text') is not True:
+        raise ValueError('Supplied XML needs explicit permission for external processing.')
+    cached = {}
+    for path in args.cached_xml:
+        key = path.stem.upper()
+        if not re.fullmatch(r'PMC\d+', key):
+            raise ValueError('Name each --cached-xml file after its PMCID, such as PMC1234567.json.')
+        try:
+            record = load(path)
+            source_record(key, record)
+        except (OSError, UnicodeError, ValueError, KeyError, TypeError, AttributeError, ET.ParseError):
+            raise ValueError(f'Supplied XML cache for {key} is unreadable or failed identity validation.') from None
+        if key in cached and cached[key]['sha256'] != record['sha256']:
+            raise ValueError(f'Multiple --cached-xml files for {key} contain different text.')
+        cached[key] = record
+    return brief, cached
 
 
 def seed_node(target):
@@ -558,7 +600,7 @@ def score_snapshot(graph, output, limit, decision, workers, events, checkpoint):
     return {'scored': sum(row['probability'] is not None for row in rows), 'score_attempts': len(rows)}
 
 
-def run(args, brief, events, resources):
+def run(args, brief, cached, events, resources):
     started = monotonic()
     output = args.output
     target = brief_target(brief)
@@ -576,26 +618,24 @@ def run(args, brief, events, resources):
     if args.smoke:
         prompt += '\nFor this connectivity check only, return at most four statements per batch.'
     prompt_hash = sha256(prompt.encode()).hexdigest()
-    signature = {'version': 1, 'brief': checkpoint_digest(brief), 'prompt': prompt_hash,
+    signature = {'version': 2, 'brief': brief_digest(brief), 'prompt': prompt_hash,
                  'discover': args.discover, 'smoke': args.smoke, 'source_limit': args.max_sources}
     if questions:
         signature['question_limit'] = args.question_limit
         signature['citation_limit'] = args.citation_limit
-    checkpoint = Checkpoint(output, signature)
+    checkpoint = Checkpoint(output, signature, brief)
     recovery = ProviderRecovery(events)
 
     allow_supplied = brief.get('allow_external_supplied_text') is True
-    if not args.discover_only and not allow_supplied and (args.cached_xml or checkpoint.state.get('cached_ids')):
+    if ('generation' in checkpoint.state
+            and checkpoint.state['allow_external_supplied_text'] != allow_supplied):
+        raise CheckpointMismatch('Supplied-text permission changed after live processing began. Use a new output directory.')
+    if not args.discover_only and not allow_supplied and checkpoint.state.get('cached_ids'):
         events.emit('error', 'preflight', 'Supplied XML needs explicit permission for external processing.')
         return 2
-    cached = {path.stem.upper(): load(path) for path in args.cached_xml}
     explicit = list(dict.fromkeys(brief.get('pmcids', []) + checkpoint.state.get('cached_ids', []) + list(cached)))
-    if any(not re.fullmatch(r'PMC\d+', key) for key in explicit):
-        raise ValueError('Explicit source IDs must be PMCIDs')
     if set(cached) - set(checkpoint.state.get('cached_ids', cached)):
         raise CheckpointMismatch('Cached source selection changed since checkpointing.')
-    for pmcid, record in cached.items():
-        source_record(pmcid, record)
     if 'cached_ids' not in checkpoint.state:
         checkpoint.update(cached_ids=list(cached))
     for pmcid, record in cached.items():
@@ -671,8 +711,6 @@ def run(args, brief, events, resources):
                   'decision_route': args.decision_route}
     if checkpoint.state.get('generation', generation) != generation:
         raise CheckpointMismatch('Model routes changed since checkpointing. Use a new output directory.')
-    if 'generation' not in checkpoint.state:
-        checkpoint.update(generation=generation)
 
     def write_coverage(state):
         dump(output / 'coverage.json', {
@@ -699,6 +737,8 @@ def run(args, brief, events, resources):
     else:
         luna = resources.enter_context(LunaSubscription())
         extract = group = partial(recovery.call, 'Luna', luna)
+    if 'generation' not in checkpoint.state:
+        checkpoint.update(generation=generation, allow_external_supplied_text=allow_supplied)
 
     finish_settings = {'embedding_model': args.embedding_model, 'score_limit': args.score_limit}
     if not newly_available and checkpoint.state.get('finished') == finish_settings and all((output / name).is_file() for name in (
@@ -802,6 +842,9 @@ def run(args, brief, events, resources):
             return 75
         if not has_evidence:
             write_coverage('incomplete')
+            if args.watch_paper_inbox:
+                events.emit('info', 'watch', 'No citable claims yet. The paper inbox is ready for more PDFs.')
+                return AWAITING_PAPERS
             raise NoCitableEvidence
         unresolved_sources = sum(not source_resolved(row) for row in records.values())
         write_coverage('enrichment')
@@ -923,20 +966,27 @@ def main():
         or not 1 <= args.workers <= max_generation_workers or not 1 <= args.embedding_workers <= 8
         or not 1 <= args.score_workers <= 32 or not 1 <= args.screen_workers <= 32):
         parser.error('Invalid concurrency, source or scoring limit')
+    try:
+        brief, cached = load_inputs(args)
+    except ValueError as error:
+        print(f'Preflight: {error}', file=sys.stderr)
+        return 2
     args.output.mkdir(parents=True, exist_ok=args.resume)
     try:
         with run_lock(args.output):
-            return watch_inbox(args) if args.watch_paper_inbox else run_selected(args)
+            if args.watch_paper_inbox:
+                return watch_inbox(args, brief, cached)
+            return run_selected(args, brief, cached)
     except RuntimeError as error:
         parser.exit(1, str(error) + '\n')
 
 
-def watch_inbox(args):
+def watch_inbox(args, brief, cached):
     folder = args.output / 'paper-inbox'
     state_file = args.output / 'paper-requests.json'
     while True:
-        result = run_selected(args)
-        if result != 0 or not state_file.is_file():
+        result = run_selected(args, brief, cached)
+        if result not in (0, AWAITING_PAPERS) or not state_file.is_file():
             return result
         seen = load(state_file).get('files', {})
         print(f'Watching {folder.name}/ for PDFs. Press Ctrl+C to stop.', file=sys.stderr, flush=True)
@@ -945,24 +995,20 @@ def watch_inbox(args):
                       for path, version in inbox_files(folder).items()):
                 sleep(2)
         except KeyboardInterrupt:
-            return result
+            return 1 if result == AWAITING_PAPERS else result
         args.resume = True
 
 
-def run_selected(args):
+def run_selected(args, brief, cached):
     events = RunEvents(args.output / 'events.jsonl', orca_alerts=args.orca_alerts)
-    message = 'Resuming graph checkpoint.' if args.resume else 'Graph started. The Researcher can begin public evidence review now.'
+    message = 'Source discovery started.' if args.discover_only else 'Graph build started.'
+    if args.resume:
+        message = 'Resuming graph checkpoint.'
     events.emit('info', 'startup', message,
                 generation_route=args.generation_route, decision_route=args.decision_route)
     try:
-        brief = json.loads(args.input.read_text(encoding='utf-8-sig'))
-        brief_target(brief)
-        brief_measurements(brief)
-        if brief.get('allow_external_public_text') is not True:
-            events.emit('error', 'preflight', 'The brief must explicitly allow external processing of public evidence.')
-            return 2
         with ExitStack() as resources:
-            return run(args, brief, events, resources)
+            return run(args, brief, cached, events, resources)
     except KeyboardInterrupt:
         events.emit('error', 'run', 'Run interrupted.')
         return 130

@@ -1,8 +1,10 @@
 # Protein GraphRAG
 
-Turn public protein literature into an evidence graph. Explore proteins, papers and claims, then follow a claim back to the source and passage that supports it. The graph builds incrementally and saves its progress so a run can resume.
+Protein GraphRAG brings retrieval-augmented generation (RAG) workflows and knowledge graphs together for protein research. It extracts ideas such as findings and hypotheses from papers about a protein of interest, links them to supporting passages, and groups related ideas by topic. The aim is to make it easier for people and agents to follow chains of evidence and develop new hypotheses.
 
-![Hsp42 example in the Protein GraphRAG viewer](docs/hsp42-viewer.png)
+With suitable external tools and infrastructure, a Researcher agent could propose, plan and run in silico experiments, then use the computational results to refine its hypotheses or formulate new ones.
+
+**Early-stage research prototype.** You can try the bundled example offline. Live builds depend on source access and model providers, and can produce partial graphs that need manual follow-up. Check important claims against their original sources.
 
 ## Start here
 
@@ -13,7 +15,9 @@ python -m graphrag init
 python -m graphrag view
 ```
 
-Open `http://127.0.0.1:8000` to explore the bundled **Hsp42** example. The viewer and example work offline. The example contains curated paraphrases linked to three public articles. Live builds distinguish model-proposed claims, passage matches and uncalibrated edge scores.
+Open `http://127.0.0.1:8000` to explore the bundled **Hsp42** example. Select a claim to see its source link. The example contains curated paraphrases from three public articles. In a live run, the graph CLI can also show passage matches and uncalibrated model scores.
+
+![Hsp42 example showing two protein records, three paper records, and five claims](docs/hsp42-viewer.png)
 
 ## Give it to your agent
 
@@ -23,17 +27,84 @@ Your agent fills in `.graphrag/brief.json` and follows the [setup and research w
 
 ## How it fits together
 
+Start the graph builder in a separate terminal. The Researcher can start reviewing evidence and [planning in silico checks](docs/workflow.md#researcher-in-silico-loop) while snapshots are being built.
+
 ```mermaid
-flowchart LR
-  A[Task and protein] --> B[Local brief]
-  B --> C[Discover papers]
-  C --> D[Screen accessible sources]
-  E[Paper inbox] --> D
-  D --> F[Extract and check passages]
-  F --> G[Graph snapshots]
-  G --> H[Viewer and agent queries]
-  G --> I[Groups and edge scores]
+flowchart TB
+  start(["You provide the task,<br/>protein and organism"])
+  brief["Save a local brief"]
+  done(["Findings with sources and test results"])
+
+  subgraph graphBuild["Graph building"]
+    direction TB
+    screen["Python runner<br/>Find and screen papers"]
+    extract["Extract claims and check passages"]
+    snapshot["Save local graph snapshots"]
+    inbox["You add articles to the PDF inbox"]
+    screen --> extract --> snapshot
+    screen -.->|Full text unavailable| inbox
+    inbox -.->|During a run or on resume| screen
+  end
+
+  subgraph toolLoop["Researcher in silico loop"]
+    direction TB
+    question["Interactive Researcher<br/>Propose a test for the task"]
+    tools["Run the analysis with an approved<br/>external tool"]
+    assess["Compare results with the evidence<br/>and decide what to check next"]
+    question --> tools --> assess
+    assess -.->|Another test needed| question
+  end
+
+  start --> brief
+  brief -->|Start with user approval| graphBuild
+  brief -->|Begin review in parallel| toolLoop
+  graphBuild -->|Use graph evidence as context| toolLoop
+  toolLoop --> done
+
+  classDef step fill:#f0ebfb,stroke:#9b85d8,color:#241b38
+  classDef startNode fill:#ffffff,stroke:#9b85d8,color:#241b38
+  classDef endNode fill:#d9cef7,stroke:#9b85d8,color:#241b38
+  class brief,screen,extract,snapshot,inbox,question,tools,assess step
+  class start startNode
+  class done endNode
+  style graphBuild fill:#faf8ff,stroke:#c0b3df,color:#241b38
+  style toolLoop fill:#faf8ff,stroke:#c0b3df,color:#241b38
 ```
+
+ProteinMCP and Tamarind Bio MCP need to be configured separately in the agent client. The Researcher uses the analysis tools available in that session. See the [tool setup](docs/workflow.md#optional-agent-tools).
+
+## Examples
+
+```mermaid
+flowchart TB
+  subgraph yeast["Bundled example · Hsp42"]
+    direction TB
+    h1["Does Hsp42 affect where aggregates form?"]
+    h2["Open the claim about peripheral aggregates"]
+    h3["Read the linked paper for the heat-stress conditions"]
+    h1 --> h2 --> h3
+  end
+  subgraph fluorescent["Illustrative in silico check · GFP"]
+    direction TB
+    g1["Are these GFP structures comparable?"]
+    g2["Inspect public records 1GFL and 1EMA"]
+    g3["Check the construct and residue coverage before comparing"]
+    g1 --> g2 --> g3
+  end
+  classDef step fill:#f0ebfb,stroke:#9b85d8,color:#241b38
+  class h1,h2,h3,g1,g2,g3 step
+  style yeast fill:#faf8ff,stroke:#c0b3df,color:#241b38
+  style fluorescent fill:#faf8ff,stroke:#c0b3df,color:#241b38
+```
+
+- **Hsp42.** Search the offline example for `peripheral` and follow the claim to the study. [Study record](https://pubmed.ncbi.nlm.nih.gov/22065637/)
+- **GFP.** The structure check illustrates the Researcher’s role with an external analysis tool. These public records provide inputs for the comparison. [RCSB PDB 1GFL](https://www.rcsb.org/structure/1GFL) · [RCSB PDB 1EMA](https://www.rcsb.org/structure/1EMA)
+
+## Case study · Protein Design Hackathon Basel 2026
+
+We tried the prototype on a protein binding discovery challenge at ETH Zürich’s D-BSSE in Basel. The plan was to build a literature graph in the background while the team and Researcher investigated leads independently. [Event page](https://protein-design.fun/)
+
+The graph did not build reliably during the event, so it played a limited role in the discovery work. The team continued with manual literature review, public records and external in silico tools. That experience reinforced the value of early graph snapshots, resumable runs and a paper inbox. This case study describes the workflow. The repository examples use public records.
 
 ## Verify locally
 
